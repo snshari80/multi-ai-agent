@@ -26,6 +26,7 @@ class AgentState(TypedDict):
     knowledge_output:NotRequired[dict]
     sql_output:NotRequired[dict]
     research_output:NotRequired[dict]
+    genric_output:NotRequired[dict]
 
     # Author Agent output
     agent_result:NotRequired[dict]

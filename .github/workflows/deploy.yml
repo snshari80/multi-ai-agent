@@ -19,6 +19,7 @@ env:
 
 jobs:
   setup:
+    if: ${{ vars.BUILD_DEPLOY == 'true' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -40,6 +41,7 @@ jobs:
           aws ecs create-cluster --cluster-name $ECS_CLUSTER
 
   build_push:
+    if: ${{ vars.BUILD_DEPLOY == 'true' }}
     runs-on: ubuntu-latest
     needs: setup
 
@@ -70,6 +72,7 @@ jobs:
           $ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:latest
 
   deploy:
+    if: ${{ vars.BUILD_DEPLOY == 'true' }}
     runs-on: ubuntu-latest
     needs: build_push
 
