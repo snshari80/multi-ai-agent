@@ -3,6 +3,7 @@
 CREATE TABLE IF NOT EXISTS agent_logs (
     trace_id        UUID PRIMARY KEY,
     session_id      TEXT,
+    llm_score       JSONB,
     user_query      TEXT,
     selected_agent  TEXT,
     routing_reason  TEXT,

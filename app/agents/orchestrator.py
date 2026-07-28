@@ -45,6 +45,8 @@ async def orchestrator_node(state:AgentState)->dict:
         selected = "sql"
     elif "research" in llm_answer:
         selected = "research"
+    elif "generic" in llm_answer:
+        selected = "generic"
 
     if emit:
         await emit("agent_selected",selected,f"Routing to {selected} agent")

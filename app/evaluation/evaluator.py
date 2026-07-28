@@ -8,6 +8,8 @@ from psycopg.types.json import Json
 import os
 from dotenv import load_dotenv
 from pathlib import Path
+from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric
+from deepeval.test_case import LLMTestCase
 
 _ENV_PATH = Path().resolve()/".ENV"
 
@@ -24,9 +26,13 @@ def capture_trace(state:AgentState):
     trace_id = str(uuid.uuid4())
     agent_result = state.get("agent_result",{})
 
+    evaluvate_response_metrics = evaluvate_response(state)
+    print(f"evaluvate_response_metrics ->{evaluvate_response_metrics}")
+
     trace = {
         "trace_id" : trace_id,
         "session_id" : trace_id,
+        "llm_score" : evaluvate_response_metrics, 
         "user_query": state.get("user_query",""),
         "selected_agent":state.get("selected_agent",""),
         "routing_reason":state.get("routing_reason",""),
@@ -49,12 +55,13 @@ def capture_trace(state:AgentState):
                     cur.execute(
                         f"""
                         INSERT INTO {_table_name}
-                        ( trace_id, session_id, user_query, selected_agent, routing_reason, agent_content, final_response, guardrail_flags, latency_ms)
-                        VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                        ( trace_id, session_id, llm_score, user_query, selected_agent, routing_reason, agent_content, final_response, guardrail_flags, latency_ms)
+                        VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                         """,
                         (
                             trace["trace_id"],
                             trace["session_id"],
+                            Json(trace["llm_score"]),
                             trace["user_query"],
                             trace["selected_agent"],
                             trace["routing_reason"],
@@ -81,3 +88,27 @@ async def evaluator_node(state:AgentState):
         await emit("eval_captured", "evaluator", "Response logged for evalution", data={"trace_id":trace_id})
     
     return {"trace_id":trace_id}
+
+
+def evaluvate_response(state:AgentState)->dict:
+    logger.info("Evaluating the LLM respose ----> Score Calculations")
+
+    agent_result = state.get("agent_result",{})
+
+    test_case = LLMTestCase(
+            input= state.get("user_query",""),
+            actual_output = agent_result.get("content", ""),
+            retrieval_context=[agent_result.get("content", "")] 
+        )
+    
+    relevancy = AnswerRelevancyMetric(threshold=0.7)
+    faithfulness = FaithfulnessMetric(threshold=0.7)
+    
+    relevancy_score = relevancy.measure(test_case)
+    faithfulness_score = faithfulness.measure(test_case)
+
+    return {
+        "relevancy" : relevancy_score,
+        "faithfulness": faithfulness_score,
+        "passed": relevancy_score >= 0.7
+    }
