@@ -10,7 +10,7 @@ from app.evaluation.evaluator import evaluator_node
 from app.agents.knowledge_agent import knowledge_agent_node
 from app.agents.sql_agent import sql_agent_node
 from app.agents.generic_agent import generic_agent
-
+from app.cache.redis_cache import redis_cache
 
 async def guardrail_input_node(state:AgentState) -> dict:
     emit = state.get("emit")
@@ -54,6 +54,7 @@ def build_graph():
     graph.add_node("evaluator", evaluator_node)
     graph.add_node("blocked",blocked_response)
     graph.add_node("generic",generic_agent)
+    graph.add_node("redis",redis_cache)
 
     graph.add_edge(START,"guardrail_input")
 
@@ -79,6 +80,7 @@ def build_graph():
 
     graph.add_edge("author","evaluator")
     graph.add_edge("blocked", "evaluator")
+    graph.add_edge("redis", "evaluator")
 
     graph.add_edge("evaluator",END)
 

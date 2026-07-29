@@ -25,14 +25,15 @@ def capture_trace(state:AgentState):
     
     trace_id = str(uuid.uuid4())
     agent_result = state.get("agent_result",{})
+    redis_agent = state.get("selected_agent","") == "redis"
 
-    evaluvate_response_metrics = evaluvate_response(state)
-    print(f"evaluvate_response_metrics ->{evaluvate_response_metrics}")
+    if not redis_agent:
+        evaluvate_response_metrics = evaluvate_response(state)
 
     trace = {
         "trace_id" : trace_id,
         "session_id" : trace_id,
-        "llm_score" : evaluvate_response_metrics, 
+        "llm_score" :  evaluvate_response_metrics if not redis_agent else {}, 
         "user_query": state.get("user_query",""),
         "selected_agent":state.get("selected_agent",""),
         "routing_reason":state.get("routing_reason",""),

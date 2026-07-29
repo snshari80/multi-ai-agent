@@ -16,11 +16,13 @@ _cfg_openai = settings.opensearch
 
 @lru_cache(maxsize=1)
 def get_openaillm()->ChatOpenAI:
-    return ChatOpenAI(
+    llm = ChatOpenAI(
         model="gpt-4o-mini",
         temperature=0,
-        api_key=_cfg_openai["openai_api_key"]
+        api_key=_cfg_openai["openai_api_key -> Model:gpt-4o-mini"]
     )
+    logger.info(f"OpenAI initialised")
+    return llm
 
 @lru_cache(maxsize=1)
 def get_bedrockllm()->ChatBedrock:

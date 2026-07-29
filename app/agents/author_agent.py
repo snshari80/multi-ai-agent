@@ -6,6 +6,8 @@ from langchain_core.prompts import ChatPromptTemplate
 from app.config.prompt_setting import get_prompts
 from app.service.llm_service import get_openaillm
 import asyncio
+from app.cache.redis_client import (redis_client, generating_cachekey)
+import json
 
 agent_prompt = get_prompts.prompt
 base_prompt = agent_prompt["author_agent_prompt"]
@@ -25,10 +27,13 @@ async def author_agent_node(state:AgentState):
     emit = state.get("emit")
     question = state.get("user_query")
     agent_result = state.get("agent_result",{})
+    sessionid=state.get("session_id")
 
     draft = agent_result.get("content","")
     source_agent = agent_result.get("agent","unknown")
     sources = agent_result.get("sources",[])
+
+    cache_key = generating_cachekey(sessionid=sessionid,query=question)
 
     if emit:
         await emit("agent_progress", "author", "composing final response....")
@@ -57,11 +62,15 @@ async def author_agent_node(state:AgentState):
         existing_flags += [f"Pii_masked:{t}" for t in pii_found]
 
     if emit:
-        await emit("agent_complete","author","Response ready" , data={
+        data={
             "response": masked_response,
             "source_agent":source_agent,
             "sources":sources
-        })
+        }
+        await emit("agent_complete","author","Response ready" , data)
+        if cache_key and masked_response:
+            redis_client.set(cache_key, json.dumps(data), ex=3600)
+
     latency = int((time.time() - start_time)*1000)
     logger.info(f"Author Process Completed ->{latency} ms")
     return {

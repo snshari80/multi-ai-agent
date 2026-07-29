@@ -1,5 +1,6 @@
 # Websocket Local: ws://localhost:8000/ws/agent
 # local : uvicorn app.api.websocket_server:app --host 0.0.0.0 --port 8000
+# Redis: http://localhost:8000/redis?query=&session_id=
 # Guardrail:
 guardrails:
   sql_injection:

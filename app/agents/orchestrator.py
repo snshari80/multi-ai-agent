@@ -4,6 +4,7 @@ from app.service.llm_service import get_openaillm
 from app.core.logger import logger
 from app.config.prompt_setting import get_prompts
 from app.config.setting import settings
+from app.cache.redis_client import check_redis_cached
 import time
 
 agent_prompt = get_prompts.prompt
@@ -31,6 +32,16 @@ async def orchestrator_node(state:AgentState)->dict:
         return {
         "selected_agent":"sql",
         "routing_reason":"Query contains data-question keywords"
+        }
+
+    check_redis = await check_redis_cached(state)
+
+    if check_redis:
+        if emit:
+            await emit("agent_selected","redis","Routing to Redis Agent to identify any cached repsonse already")
+        return {
+        "selected_agent":"redis",
+        "routing_reason":"Identify any cached repsonse already",
         }
 
     prompt_template = PromptTemplate.from_template(_CLASSIFY_PROMPT)

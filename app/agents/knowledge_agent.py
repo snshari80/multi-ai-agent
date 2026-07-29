@@ -5,7 +5,8 @@ from app.service.opensearch_service import get_retriever
 from app.core.logger import logger
 from langchain_core.prompts import ChatPromptTemplate
 from app.config.prompt_setting import get_prompts
-from app.service.llm_service import get_bedrockllm
+from app.service.llm_service import (get_bedrockllm,get_openaillm)
+from app.service.memory_service import rewrite_query_with_context
 
 agent_prompt = get_prompts.prompt
 base_prompt = agent_prompt["knowledge_agent_prompt"]
@@ -25,6 +26,7 @@ async def knowledge_agent_node(state:AgentState):
     start_time = time.time()
     emit = state.get("emit")
     query = state.get("user_query")
+    message = state.get("messages")
 
     if emit:
         await emit("agent_process","knowledge_agent" ,f"Search for internal knowledge base")
@@ -66,10 +68,11 @@ async def knowledge_agent_node(state:AgentState):
         f"[Source: {c["file_name"]}]\n{c["content"]}"
         for c in chunks
     )
-
+    
+    rewrite_query = await rewrite_query_with_context(message,query,get_openaillm())
     prompt = ChatPromptTemplate.from_template(_SYNTHESIS_PROMPT)
     chain = prompt | get_bedrockllm()
-    response = await asyncio.to_thread(chain.invoke, { "question" : query, "context" : content_block, "base_prompt":base_prompt })
+    response = await asyncio.to_thread(chain.invoke, { "question" : rewrite_query, "context" : content_block, "base_prompt":base_prompt })
 
     sources = list({c["file_name"] for c in chunks if c["file_name"]})
     latency = int((time.time() - start_time)) * 1000

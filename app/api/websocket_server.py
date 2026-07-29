@@ -8,6 +8,8 @@ from langchain_core.messages import HumanMessage
 
 from app.service.memory_service import get_memory
 
+from app.cache.redis_client import (redis_client, generating_cachekey)
+
 
 from app.graph.state import new_state
 from app.graph.workflow import get_graph
@@ -26,10 +28,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
 @app.get("/")
 def health():
     return { "status":"healthy", "message":"multi-agent-api"}
+
+@app.get("/redis")
+def get_redis_cache(query:str, session_id:str):
+    cache_key = generating_cachekey(sessionid=session_id,query=query)
+    check_redis_store = redis_client.get(cache_key)
+    if cache_key and check_redis_store:
+        return{
+            "source":cache_key,
+            "data": check_redis_store
+        }
+    return {
+        "details": "No Cachekey & Data found on Redis cache"
+    }
 
 @app.websocket("/ws/agent")
 async def agent_websocket(websocket:WebSocket):
@@ -52,6 +66,8 @@ async def agent_websocket(websocket:WebSocket):
             query = payload.get("query","")
 
             memory = get_memory(sessionid=session_id)
+
+            cache_key = generating_cachekey(sessionid=session_id,query=query)
 
             history = memory.load_memory_variables({})["history"]
 
@@ -91,7 +107,7 @@ async def agent_websocket(websocket:WebSocket):
 
                 memory.save_context(
                     {"input": state["messages"][-1].content},
-                    {"output": ai_response}
+                    {"output":  str(ai_response)}
                 )
 
             except Exception as e:
