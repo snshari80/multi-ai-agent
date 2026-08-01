@@ -19,7 +19,7 @@ def get_openaillm()->ChatOpenAI:
     llm = ChatOpenAI(
         model="gpt-4o-mini",
         temperature=0,
-        api_key=_cfg_openai["openai_api_key -> Model:gpt-4o-mini"]
+        api_key=_cfg_openai["openai_api_key"]
     )
     logger.info(f"OpenAI initialised")
     return llm
